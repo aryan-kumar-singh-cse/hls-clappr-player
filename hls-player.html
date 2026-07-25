@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stream Player | Professional</title>
+
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- 1. Load hls.js globally (Modern Version) -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/hls.js@latest/dist/hls.min.js"></script>
+
+    <!-- 2. Load Clappr Player -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@clappr/player@latest/dist/clappr.min.js"></script>
+
+    <!-- 3. Load HlsjsPlayback plugin -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@clappr/hlsjs-playback@latest/dist/hlsjs-playback.min.js"></script>
+
+    <!-- 4. Load Level Selector Plugin -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/clappr-level-selector-plugin@latest/dist/level-selector.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #09090b;
+            --card-bg: rgba(20, 20, 23, 0.7);
+            --border-color: rgba(39, 39, 42, 0.7);
+            --accent-blue: #3b82f6;
+            --accent-blue-hover: #2563eb;
+            --accent-green: #22c55e;
+            --accent-green-hover: #16a34a;
+            --text-main: #f4f4f5;
+            --text-secondary: #a1a1aa;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            background-color: var(--bg-color); 
+            color: var(--text-main); 
+            font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            min-height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center;
+            overflow-x: hidden;
+            background-image: radial-gradient(circle at top center, rgba(59, 130, 246, 0.08) 0%, transparent 60%);
+        }
+
+        /* Overlay */
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 9999; backdrop-filter: blur(8px); }
+        .overlay.hidden { display: none !important; }
+        .overlay-box {
+            background: rgba(15, 15, 18, 0.85);
+            padding: 2.5rem 2rem;
+            border-radius: 1.25rem;
+            border: 1px solid var(--border-color);
+            text-align: center;
+            max-width: 380px;
+            margin: 1rem;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.8), 0 0 20px rgba(59, 130, 246, 0.1);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            transform: scale(1);
+            transition: transform 0.3s ease;
+        }
+        .overlay-icon { font-size: 3.5rem; margin-bottom: 1.25rem; filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.4)); animation: pulse-icon 2s infinite ease-in-out; }
+        @keyframes pulse-icon {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+        .overlay-title { font-size: 1.65rem; font-weight: 700; margin-bottom: 0.75rem; letter-spacing: -0.02em; }
+        .overlay-text { color: var(--text-secondary); margin-bottom: 1.75rem; font-size: 0.95rem; line-height: 1.5; }
+        
+        .overlay-btn { 
+            display: block; 
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8); 
+            color: white; 
+            padding: 0.85rem 1.5rem; 
+            border-radius: 0.75rem; 
+            font-weight: 600; 
+            text-decoration: none; 
+            cursor: pointer; 
+            border: none; 
+            width: 100%; 
+            font-size: 1rem; 
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+            transition: all 0.2s ease; 
+        }
+        .overlay-btn:hover { 
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.45);
+            background: linear-gradient(135deg, #4f46e5, #2563eb); 
+        }
+        .overlay-btn-secondary { 
+            display: block; 
+            background: rgba(39, 39, 42, 0.6); 
+            color: #e4e4e7; 
+            padding: 0.85rem 1.5rem; 
+            border-radius: 0.75rem; 
+            font-weight: 600; 
+            text-decoration: none; 
+            cursor: pointer; 
+            border: 1px solid rgba(63, 63, 70, 0.5); 
+            width: 100%; 
+            font-size: 1rem; 
+            margin-top: 0.75rem; 
+            transition: all 0.2s ease; 
+        }
+        .overlay-btn-secondary:hover { 
+            background: rgba(63, 63, 70, 0.85); 
+            color: white;
+        }
+
+        /* Header */
+        header { 
+            width: 100%; 
+            padding: 0.85rem 1.5rem; 
+            background: rgba(15, 15, 18, 0.8); 
+            border-bottom: 1px solid var(--border-color); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            gap: 1rem; 
+            position: sticky; 
+            top: 0; 
+            z-index: 50; 
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .header-label { font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+        .btn-tg { 
+            background: linear-gradient(135deg, #0088cc, #0077b5); 
+            color: white; 
+            padding: 0.35rem 1.25rem; 
+            border-radius: 9999px; 
+            font-size: 0.8rem; 
+            font-weight: 600; 
+            text-decoration: none; 
+            box-shadow: 0 4px 10px rgba(0, 136, 204, 0.2);
+            transition: all 0.2s ease; 
+        }
+        .btn-tg:hover { 
+            transform: translateY(-1px);
+            box-shadow: 0 6px 14px rgba(0, 136, 204, 0.35);
+        }
+
+        /* Main */
+        main { width: 100%; max-width: 960px; padding: 1.5rem 1rem; margin-top: 0.5rem; flex-grow: 1; }
+        .hidden { display: none !important; }
+
+        /* Stream view */
+        .channel-title-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        #channel-name { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.01em; color: white; display: flex; align-items: center; gap: 0.5rem; }
+        
+        /* Live Indicator Dot */
+        .live-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background-color: #ef4444;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #ef4444;
+            animation: pulse-dot 1.5s infinite ease-in-out;
+            margin-right: 0.25rem;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.4); opacity: 0.4; }
+        }
+
+        /* Video containers */
+        .player-wrap { 
+            position: relative; 
+            width: 100%; 
+            padding-bottom: 56.25%; 
+            background: #000; 
+            border-radius: 1rem; 
+            overflow: hidden; 
+            border: 1px solid var(--border-color); 
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7); 
+        }
+        .player-wrap iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
+        
+        /* Clappr target container */
+        #live-player-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Styling inside Clappr to match dark theme aesthetics */
+        .clappr-style {
+            background-color: #000 !important;
+        }
+
+        /* Loading spinner inside player */
+        .spinner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000; z-index: 2; transition: opacity 0.5s; }
+        .spinner-ring { width: 48px; height: 48px; border: 4px solid rgba(255, 255, 255, 0.1); border-top-color: var(--accent-blue); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Ad Placement Area */
+        .ad-placement-zone {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.75rem;
+            margin-top: 2.5rem;
+            width: 100%;
+        }
+        .ad-unit-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+        .ad-wrapper-300-250 {
+            width: 300px;
+            height: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(17, 17, 19, 0.6);
+            border-radius: 0.75rem;
+            border: 1px dashed rgba(63, 63, 70, 0.6);
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            transition: border-color 0.2s ease;
+        }
+        .ad-wrapper-320-50 {
+            width: 320px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(17, 17, 19, 0.6);
+            border-radius: 0.75rem;
+            border: 1px dashed rgba(63, 63, 70, 0.6);
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            transition: border-color 0.2s ease;
+        }
+        .ad-wrapper-300-250:hover, .ad-wrapper-320-50:hover {
+            border-color: var(--accent-blue);
+        }
+        .ad-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.6rem;
+            text-align: center;
+            width: 100%;
+            font-weight: 600;
+        }
+
+        /* Error view */
+        #error-view { 
+            text-align: center; 
+            padding: 5rem 2rem; 
+            border: 1px solid var(--border-color); 
+            border-radius: 1rem; 
+            background: var(--card-bg); 
+            backdrop-filter: blur(8px);
+            max-width: 500px;
+            margin: 2rem auto;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+        #error-view .err-icon { font-size: 4.5rem; margin-bottom: 1.5rem; filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.2)); }
+        #error-view h2 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.75rem; letter-spacing: -0.02em; }
+        #error-view p { color: var(--text-secondary); margin-bottom: 2rem; line-height: 1.5; font-size: 0.95rem; }
+        #error-view a { 
+            display: inline-block; 
+            background: linear-gradient(135deg, #ef4444, #dc2626); 
+            color: white; 
+            padding: 0.85rem 2.25rem; 
+            border-radius: 0.75rem; 
+            font-weight: 600; 
+            text-decoration: none; 
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+            transition: all 0.2s ease; 
+        }
+        #error-view a:hover { 
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(239, 68, 68, 0.45);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Optional promo/CTA overlay shown on first load. Wire up your own links/config. -->
+    <div id="telegram-overlay" class="overlay">
+        <div class="overlay-box">
+            <div class="overlay-icon">📢</div>
+            <h2 class="overlay-title">Join Our Community</h2>
+            <p class="overlay-text">Stay updated with the latest links and announcements!</p>
+            <a href="YOUR_COMMUNITY_LINK_HERE" target="_blank" class="overlay-btn">Join</a>
+            <button class="overlay-btn-secondary" onclick="handleJoin()">Ok</button>
+        </div>
+    </div>
+
+    <header>
+        <span class="header-label">Official Channels:</span>
+        <a href="YOUR_COMMUNITY_LINK_HERE" target="_blank" class="btn-tg">Join Us</a>
+    </header>
+
+    <main>
+        <div id="stream-view" class="hidden">
+            <div class="channel-title-bar">
+                <h1 id="channel-name">
+                    <span class="live-dot"></span> Loading...
+                </h1>
+            </div>
+
+            <!-- Iframe player -->
+            <div id="iframe-container-div" class="hidden">
+                <div class="player-wrap">
+                    <div class="spinner" id="iframe-spinner">
+                        <div class="spinner-ring"></div>
+                    </div>
+                    <iframe id="embed-frame" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture; fullscreen" scrolling="no" onload="document.getElementById('iframe-spinner').style.opacity='0'; setTimeout(()=>document.getElementById('iframe-spinner').style.display='none',500)"></iframe>
+                </div>
+            </div>
+
+            <!-- Clappr / HLS.js video player -->
+            <div id="video-container-div" class="hidden">
+                <div class="player-wrap">
+                    <div id="live-player-container">
+                        <!-- Clappr will load dynamically inside this wrapper -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ad Placement Zone (Below the Player) -->
+            <!-- Plug in your own ad network's script tags here. Kept as empty       -->
+            <!-- placeholders so the layout/CSS is demonstrated without live keys.   -->
+            <div class="ad-placement-zone">
+                <div class="ad-unit-block">
+                    <div class="ad-label">Sponsored</div>
+                    <div class="ad-wrapper-300-250" id="ad-slot-300x250">
+                        <!-- Ad network script goes here -->
+                    </div>
+                </div>
+
+                <div class="ad-unit-block">
+                    <div class="ad-label">Sponsored</div>
+                    <div class="ad-wrapper-320-50" id="ad-slot-320x50">
+                        <!-- Ad network script goes here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Debug Logs Zone -->
+            <div id="debug-box" style="margin-top:2rem; padding:1.25rem; border-radius:0.75rem; background:rgba(239, 68, 68, 0.08); border:1px solid rgba(239, 68, 68, 0.25); color:#f87171; font-family:monospace; font-size:0.85rem; width:100%; display:none; flex-direction:column; gap:0.5rem; box-shadow:0 4px 15px rgba(0,0,0,0.5);">
+                <div style="font-weight:700; border-bottom:1px solid rgba(239, 68, 68, 0.2); padding-bottom:0.4rem; margin-bottom:0.25rem; display:flex; justify-content:space-between; align-items:center;">
+                    <span>⚠️ PLAYER DIAGNOSTICS:</span>
+                    <span style="font-size:0.75rem; color:var(--text-secondary);">Errors will appear below</span>
+                </div>
+                <div id="debug-content" style="max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:0.35rem; line-height:1.4;"></div>
+            </div>
+        </div>
+
+        <div id="error-view" class="hidden">
+            <div class="err-icon">📺</div>
+            <h2>Stream Offline</h2>
+            <p>Please check the channel link or join our social channels for updates and fresh backup streams.</p>
+            <a href="YOUR_COMMUNITY_LINK_HERE" target="_blank">Join Us</a>
+        </div>
+    </main>
+
+    <script>
+        // Diagnostic Logger — surfaces JS errors / promise rejections / library load
+        // status into an on-page panel. Useful when debugging playback issues on
+        // devices where you don't have console access (TVs, embedded browsers, etc).
+        (function() {
+            function log(msg, isError) {
+                var box = document.getElementById('debug-box');
+                var content = document.getElementById('debug-content');
+                if (box && content) {
+                    box.style.display = 'flex';
+                    var div = document.createElement('div');
+                    div.style.color = isError ? '#f87171' : '#e4e4e7';
+                    div.style.borderLeft = isError ? '3px solid #ef4444' : '3px solid #3b82f6';
+                    div.style.paddingLeft = '0.5rem';
+                    div.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+                    content.appendChild(div);
+                }
+            }
+            window.onerror = function(message, source, lineno, colno, error) {
+                log('JS Error: ' + message + ' (at ' + source + ':' + lineno + ')', true);
+                return false;
+            };
+            window.onunhandledrejection = function(event) {
+                log('Promise Rejected: ' + event.reason, true);
+            };
+            var originalError = console.error;
+            console.error = function() {
+                var args = Array.prototype.slice.call(arguments);
+                log(args.join(' '), true);
+                originalError.apply(console, arguments);
+            };
+            var originalWarn = console.warn;
+            console.warn = function() {
+                var args = Array.prototype.slice.call(arguments);
+                log('[Warn] ' + args.join(' '), false);
+                originalWarn.apply(console, arguments);
+            };
+
+            // Check library load status
+            window.addEventListener('load', function() {
+                log('Verifying player components status...', false);
+                log('Clappr Library: ' + (typeof window.Clappr !== 'undefined' ? 'OK (loaded)' : 'FAILED'), typeof window.Clappr === 'undefined');
+                log('Hls.js Core: ' + (typeof window.Hls !== 'undefined' ? 'OK (loaded)' : 'FAILED'), typeof window.Hls === 'undefined');
+                log('HlsjsPlayback Plugin: ' + (typeof window.HlsjsPlayback !== 'undefined' ? 'OK (loaded)' : 'FAILED'), typeof window.HlsjsPlayback === 'undefined');
+                log('LevelSelector Plugin: ' + (typeof window.ClapprLevelSelectorPlugin !== 'undefined' ? 'OK (loaded)' : 'FAILED'), typeof window.ClapprLevelSelectorPlugin === 'undefined');
+            });
+        })();
+
+        function closeOverlay() {
+            document.getElementById('telegram-overlay').classList.add('hidden');
+        }
+
+        function handleJoin() {
+            closeOverlay();
+            // Optional: open a secondary promo link/tab here.
+            // window.open("YOUR_SECONDARY_LINK_HERE", "_blank");
+        }
+
+        // ---------------------------------------------------------------------
+        // Channel registry: maps a "?stream=<key>" query param to a playback
+        // source. "iframe" sources are embedded directly; "video" sources are
+        // HLS (.m3u8) URLs played through Clappr + hls.js.
+        //
+        // Real production entries (embed URLs, signed HLS manifests, DRM
+        // tokens) have been stripped out — this is just the data shape.
+        // Populate this from your own backend/CMS rather than hardcoding.
+        // ---------------------------------------------------------------------
+        const channels = {
+            "example-iframe-channel": { type: "iframe", name: "Example Channel (iframe)", url: "https://example.com/embed/your-stream" },
+            "example-hls-channel":    { type: "video",  name: "Example Channel (HLS)",    url: "https://example.com/live/your-stream/chunklist.m3u8" }
+        };
+
+        var clapprPlayer = null;
+
+        function loadClappr(src) {
+            // Destroy any previous instance of Clappr before initializing a new one
+            if (clapprPlayer) {
+                clapprPlayer.destroy();
+                clapprPlayer = null;
+            }
+
+            clapprPlayer = new Clappr.Player({
+                source: src,
+                parentId: "#live-player-container",
+                plugins: [HlsjsPlayback, ClapprLevelSelectorPlugin],
+                width: "100%",
+                height: "100%",
+                autoPlay: true,
+                mute: true,
+                playback: {
+                    playInline: true,
+                    recycleVideo: true,
+                    hlsjsConfig: {
+                        xhrSetup: function(xhr, url) {
+                            xhr.withCredentials = false;
+                        }
+                    }
+                },
+                levelSelectorConfig: {
+                    title: 'Quality',
+                    labels: {
+                        // Level indices are configured automatically by LevelSelector plugin
+                    },
+                    labelCallback: function(playbackLevel, customLabel) {
+                        // Display clean labels like "720p" or "1080p" based on stream data
+                        return playbackLevel.level.height ? playbackLevel.level.height + 'p' : playbackLevel.level.bitrate + 'kbps';
+                    }
+                }
+            });
+        }
+
+        window.onload = function () {
+            var urlParams = new URLSearchParams(window.location.search);
+            var streamKey = urlParams.get('stream');
+
+            if (streamKey && channels[streamKey]) {
+                var ch = channels[streamKey];
+                document.getElementById('stream-view').classList.remove('hidden');
+                document.getElementById('channel-name').innerHTML = '<span class="live-dot"></span> ' + ch.name;
+
+                if (ch.type === 'video') {
+                    document.getElementById('video-container-div').classList.remove('hidden');
+                    loadClappr(ch.url);
+                } else {
+                    document.getElementById('iframe-container-div').classList.remove('hidden');
+                    document.getElementById('embed-frame').src = ch.url;
+                }
+            } else {
+                document.getElementById('error-view').classList.remove('hidden');
+            }
+        };
+    </script>
+
+    <!-- Ad network scripts (popunder / social bar / etc.) go here.        -->
+    <!-- Removed for this public repo — plug in your own network's snippet -->
+    <!-- and load it async so it never blocks the player. -->
+
+</body>
+</html>
